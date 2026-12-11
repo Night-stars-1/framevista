@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">帧境</string>
+    <string name="module_description">抖音的界面与浏览设置</string>
+    <string name="navigate_back">返回</string>
+    <declare-styleable name="HostProxyWindow">
+        <attr name="android:windowIsFloating" />
+        <attr name="android:windowIsTranslucent" />
+    </declare-styleable>
+    <style name="Theme.FrameVista" parent="android:style/Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">#F5F6FA</item>
+        <item name="android:windowLightStatusBar">true</item>
+    </style>
+    <style name="Theme.FrameVista.Floating">
+        <item name="android:windowIsFloating">true</item>
+        <item name="android:windowIsTranslucent">true</item>
+        <item name="android:windowBackground">@android:color/transparent</item>
+        <item name="android:windowCloseOnTouchOutside">true</item>
+        <item name="android:backgroundDimEnabled">true</item>
+        <item name="android:backgroundDimAmount">0.28</item>
+    </style>
+    <style name="Theme.FrameVista.CompatibilityOverlay">
+        <item name="android:windowIsTranslucent">true</item>
+        <item name="android:windowBackground">@android:color/transparent</item>
+        <item name="android:backgroundDimEnabled">false</item>
+    </style>
+</resources>

@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <uses-permission android:name="android.permission.INTERNET" />
+    <permission android:name="${applicationId}.permission.HOST_SETTINGS" android:protectionLevel="signature" />
+    <uses-permission android:name="${applicationId}.permission.HOST_SETTINGS" />
+    <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="28" />
+    <queries>
+        <package android:name="com.ss.android.ugc.aweme" />
+    </queries>
+
+    <application
+        android:name="io.github.framevista.module.FrameVistaApplication"
+        android:allowBackup="false"
+        android:description="@string/module_description"
+        android:icon="@drawable/ic_framevista"
+        android:label="@string/app_name"
+        android:theme="@style/Theme.FrameVista">
+        <activity
+            android:name=".SettingsActivity"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+        <activity
+            android:name="io.github.framevista.module.hook.EmbeddedSettingsActivity"
+            android:exported="false"
+            android:theme="@style/Theme.FrameVista.Floating" />
+        <provider
+            android:name="io.github.framevista.module.HostModuleProvider"
+            android:authorities="${applicationId}.host"
+            android:exported="true" />
+    </application>
+</manifest>

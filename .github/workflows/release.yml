@@ -1,0 +1,69 @@
+name: Release
+
+on:
+  release:
+    types: [published]
+
+concurrency:
+  group: release-${{ github.event.release.id }}
+
+jobs:
+  build-and-upload:
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    defaults:
+      run:
+        shell: bash
+
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Install Android SDK packages
+        run: sdkmanager 'platforms;android-37.2' 'build-tools;37.0.0'
+
+      - name: Build signed release
+        env:
+          FRAMEVISTA_KEYSTORE_BASE64: ${{ secrets.FRAMEVISTA_KEYSTORE_BASE64 }}
+          FRAMEVISTA_SIGNING_CONFIG: ${{ secrets.FRAMEVISTA_SIGNING_CONFIG }}
+        run: |
+          if [[ -z "$FRAMEVISTA_KEYSTORE_BASE64" || -z "$FRAMEVISTA_SIGNING_CONFIG" ]]; then
+            echo '::error::Set FRAMEVISTA_KEYSTORE_BASE64 and FRAMEVISTA_SIGNING_CONFIG in the repository Actions secrets.'
+            exit 1
+          fi
+
+          umask 077
+          signing_dir=$(mktemp -d "$RUNNER_TEMP/framevista-signing.XXXXXX")
+          trap 'rm -f -- "$signing_dir/release.p12" "$signing_dir/signing.properties"; rmdir -- "$signing_dir"' EXIT
+          printf '%s' "$FRAMEVISTA_KEYSTORE_BASE64" | base64 --decode > "$signing_dir/release.p12"
+          printf '%s\n' "$FRAMEVISTA_SIGNING_CONFIG" > "$signing_dir/signing.properties"
+          unset FRAMEVISTA_KEYSTORE_BASE64 FRAMEVISTA_SIGNING_CONFIG
+
+          FRAMEVISTA_SIGNING_PROPERTIES="$signing_dir/signing.properties" bash ./gradlew :app:assembleRelease --no-daemon
+
+      - name: Upload release assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
+        run: |
+          apk=app/build/outputs/apk/release/app-release.apk
+          zygisk_zip=app/build/outputs/magisk/release/FrameVista-Zygisk.zip
+          "$ANDROID_HOME/build-tools/37.0.0/apksigner" verify "$apk"
+          test -s "$zygisk_zip"
+
+          uploaded_names=$(gh release view --json assets --jq '.assets[] | select(.state == "uploaded") | .name' -- "$RELEASE_TAG")
+          for asset in "$apk" "$zygisk_zip"; do
+            if grep -Fxq -- "${asset##*/}" <<< "$uploaded_names"; then
+              printf 'Already uploaded: %s\n' "${asset##*/}"
+            else
+              gh release upload -- "$RELEASE_TAG" "$asset"
+            fi
+          done
