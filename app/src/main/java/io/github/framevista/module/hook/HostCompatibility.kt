@@ -138,26 +138,6 @@ private val probes = listOf(
         content?.let { targets[FeedHookTarget.TopTabContent] = it.descriptor }
         cachedIds?.let { targets[FeedHookTarget.TopTabCachedIds] = it.descriptor }
     },
-    EntryProbe(HostEntrypoint.Fullscreen) { targets, markMatched ->
-        val resize = findMethod {
-            matcher {
-                returnType("void")
-                usingEqStrings("FeedAllScreenHelper.resizeView")
-            }
-        }.unique("全屏布局计算方法")
-        val prefix = listOf(CONTEXT, AWEME, VIEW)
-        val methods = type(resize.className).methods.filter { candidate ->
-            (candidate.hasSignature(prefix + listOf("int", STRING), "void") ||
-                candidate.hasSignature(prefix + listOf("int", "int", STRING), "void")) &&
-                candidate.invokes.any { it.className == AWEME && it.name == "getVideo" }
-        }
-        check(methods.isNotEmpty()) { "未找到视频布局入口" }
-        markMatched()
-        val video = type(VIDEO)
-        val dimensions = listOf(video.serializedField("width", "int"), video.serializedField("height", "int"))
-        targets[FeedHookTarget.FullscreenResize] = methods.joinToString("|") { it.descriptor }
-        targets[FeedHookTarget.FullscreenDimensions] = dimensions.joinToString("|") { it.descriptor }
-    },
     EntryProbe(HostEntrypoint.DoubleTap) { targets, _ ->
         targets[FeedHookTarget.FeedDoubleTap] = type(BASE_FEED_PANEL).methods.filter { candidate ->
             candidate.hasSignature(listOf("android.view.MotionEvent"), "void") &&

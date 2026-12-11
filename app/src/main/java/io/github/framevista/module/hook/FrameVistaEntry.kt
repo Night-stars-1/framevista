@@ -130,7 +130,6 @@ internal fun initializeHostHooks(
     val selections = { settings.current.selections }
     val installed = mutableSetOf<FeedHookTarget>()
     var feed: FeedActions? = null
-    var updateFullscreenVideo: (() -> Unit)? = null
     val policy = FeedActivityPolicy(host, options, selections)
     installSafely("compatibility launch") {
         HostCompatibilityLaunch(host, version, preferences, zygisk, dexKitPreloaded) { targets ->
@@ -198,10 +197,6 @@ internal fun initializeHostHooks(
             install(FeedHookTarget.StartupForward) {
                 installDirectStartup(members.method(FeedHookTarget.StartupForward)) { Option.DirectStartup in options() }
             }
-            install(FeedHookTarget.FullscreenResize, FeedHookTarget.FullscreenDimensions) {
-                updateFullscreenVideo = installFullscreenVideo(loader, members.methods(FeedHookTarget.FullscreenResize),
-                    members.fields(FeedHookTarget.FullscreenDimensions), host) { Option.Fullscreen in options() }
-            }
         }
     }
     Log.i(TAG, "Loaded host ${version.label} (${settings.current.options.size} settings enabled)")
@@ -219,7 +214,9 @@ internal fun initializeHostHooks(
         installViewingPreferences(host, settings.current.options)
     }
     val updateOpacity = installSafely("interface opacity") {
-        installOpacity(host, settings.current.visibleOpacities, Option.Fullscreen in options())
+        installOpacity(host, settings.current.opacities, settings.current.options) { activity ->
+            feed?.isPlaybackPaused(activity) == true
+        }
     }
     installSafely("long press") {
         installLongPress(loader, host, { feed }, options, selections, policy::tilted, settingsLauncher::open)
@@ -249,13 +246,10 @@ internal fun initializeHostHooks(
             Log.w(TAG, "Could not read updated settings", error)
             return@Runnable
         }
-        val fullscreen = Option.Fullscreen in after.options
-        val fullscreenChanged = (Option.Fullscreen in before.options) != fullscreen
-        if (before.visibleOpacities != after.visibleOpacities || fullscreenChanged) {
-            updateOpacity?.invoke(after.visibleOpacities, fullscreen)
+        if (before.opacities != after.opacities || before.options != after.options) {
+            updateOpacity?.invoke(after.opacities, after.options)
         }
         if (before.viewingOptions != after.viewingOptions) updateViewing?.invoke(after.options)
-        if (fullscreenChanged) updateFullscreenVideo?.invoke()
         if (before.options != after.options) {
             updateCoin?.invoke()
             updateCampaign?.invoke()
@@ -297,15 +291,7 @@ private data class SettingsSnapshot(
     val debugLogging: Boolean,
 ) {
     val viewingOptions = options.filterTo(mutableSetOf()) {
-        it == Option.Immersive || it == Option.KeepScreenOn || it == Option.Fullscreen || it == Option.GlobalImmersive
-    }
-
-    val visibleOpacities = if (Option.Fullscreen !in options) opacities else buildMap {
-        for (target in OpacityTarget.entries) {
-            val keepCaption = target == OpacityTarget.Caption && Option.FullscreenCaption in options
-            val keepSidebar = (target.rightColumn || target == OpacityTarget.Record) && Option.FullscreenSidebar in options
-            if (!keepCaption && !keepSidebar) put(target, 0)
-        }
+        it == Option.Immersive || it == Option.KeepScreenOn || it == Option.GlobalImmersive
     }
 }
 

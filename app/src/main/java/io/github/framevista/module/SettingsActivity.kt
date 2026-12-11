@@ -95,8 +95,13 @@ internal enum class SettingsPage(val title: String, vararg val sections: Setting
     Appearance(
         "界面",
         SettingsSection("沉浸浏览", listOf(Option.Immersive, Option.GlobalImmersive, Option.KeepScreenOn)),
-        SettingsSection("全屏显示", listOf(Option.Fullscreen, Option.FullscreenCaption, Option.FullscreenSidebar)),
-        SettingsSection("界面控件", selections = listOf(Selection.Tabs), opacityLink = true),
+        SettingsSection(
+            "全屏显示",
+            listOf(Option.Fullscreen, Option.FullscreenControlsOnPause, Option.FullscreenCaption, Option.FullscreenSidebar),
+        ),
+        SettingsSection(
+            "界面控件", listOf(Option.HideVisualSearch), selections = listOf(Selection.Tabs), opacityLink = true,
+        ),
     ),
     Gestures(
         "长按",

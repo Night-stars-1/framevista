@@ -40,12 +40,16 @@ internal class FeedActions(loader: ClassLoader, private val panelResumed: Method
     private val progressDefaults = WeakHashMap<Any, Int>()
 
     private var playerFields: List<Field>? = null
+    private var playerIsPaused: Method? = null
     private var controls: List<Method>? = null
     private var videoUrlFields: List<Field> = emptyList()
 
     val canTogglePlayback: Boolean get() = playerFields != null && controls != null
 
-    fun setPlayer(fields: List<Field>) { playerFields = fields }
+    fun setPlayer(fields: List<Field>) {
+        playerFields = fields
+        playerIsPaused = runCatching { fields[1].type.getMethod("isPaused") }.getOrNull()
+    }
     fun setPlaybackControls(methods: List<Method>) { controls = methods }
     fun setVideoUrls(fields: List<Field>) { videoUrlFields = fields }
 
@@ -184,6 +188,15 @@ internal class FeedActions(loader: ClassLoader, private val panelResumed: Method
             Log.i(TAG, "Resumed feed playback from comments")
         }
         return true
+    }
+
+    fun isPlaybackPaused(activity: Activity): Boolean {
+        val isPaused = playerIsPaused ?: return false
+        val owner = panels[activity]?.get() ?: return false
+        return runCatching {
+            val player = feedPlayer(activity) ?: return false
+            activeActivity(owner) === activity && isPaused.invoke(player) == true
+        }.getOrDefault(false)
     }
 
     private fun feedPlayer(activity: Activity): Any? {

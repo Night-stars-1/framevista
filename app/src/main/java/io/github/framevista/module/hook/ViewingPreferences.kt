@@ -5,6 +5,7 @@ import android.app.Application
 import android.os.Build
 import android.os.Bundle
 import android.util.Log
+import android.view.View
 import android.view.Window
 import android.view.WindowManager
 import androidx.core.view.ViewCompat
@@ -33,17 +34,18 @@ internal fun installViewingPreferences(
         if (!host.running || activity.isFinishing || activity.isInPictureInPictureMode) return
         val window = activity.window ?: return
         val feed = activity.feedActivity() != null
+        val immersive = Option.GlobalImmersive in options || (feed && Option.Immersive in options)
         windows[activity]?.applyTo(
             window,
             keepScreenOn = feed && Option.KeepScreenOn in options,
-            immersive = Option.GlobalImmersive in options || (feed && (Option.Immersive in options || Option.Fullscreen in options)),
-            useCutout = feed && Option.Fullscreen in options,
+            immersive = immersive,
+            extendIntoSystemBars = feed && immersive,
         )
     }
 
     fun stop(activity: Activity) {
         val state = windows.remove(activity) ?: return
-        activity.window?.let { state.applyTo(it, keepScreenOn = false, immersive = false, useCutout = false) }
+        activity.window?.let { state.applyTo(it, keepScreenOn = false, immersive = false, extendIntoSystemBars = false) }
     }
 
     host.register(object : Application.ActivityLifecycleCallbacks {
@@ -75,10 +77,11 @@ private data class SystemBars(val visible: Int, val behavior: Int)
 
 private class ViewingState {
     private var addedKeepScreenOn = false
+    private var addedLayoutFlags = 0
     private var savedBars: SystemBars? = null
     private var savedCutoutMode: Int? = null
 
-    fun applyTo(window: Window, keepScreenOn: Boolean, immersive: Boolean, useCutout: Boolean) {
+    fun applyTo(window: Window, keepScreenOn: Boolean, immersive: Boolean, extendIntoSystemBars: Boolean) {
         val keepFlag = WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON
         if (keepScreenOn) {
             if (window.attributes.flags and keepFlag == 0) {
@@ -90,8 +93,9 @@ private class ViewingState {
             addedKeepScreenOn = false
         }
 
+        updateLayoutFlags(window.decorView, extendIntoSystemBars)
         val attrs = window.attributes
-        if (useCutout) {
+        if (extendIntoSystemBars) {
             if (savedCutoutMode == null) savedCutoutMode = attrs.layoutInDisplayCutoutMode
             if (attrs.layoutInDisplayCutoutMode == WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_DEFAULT ||
                 attrs.layoutInDisplayCutoutMode == WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_NEVER
@@ -134,6 +138,22 @@ private class ViewingState {
             controller.show(before.visible)
             savedBars = null
             Log.i(TAG, "Restored system bars")
+        }
+    }
+
+    @Suppress("DEPRECATION")
+    private fun updateLayoutFlags(decor: View, extendIntoSystemBars: Boolean) {
+        val current = decor.systemUiVisibility
+        val updated = if (extendIntoSystemBars) {
+            val layoutFlags = View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN or View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION
+            addedLayoutFlags = addedLayoutFlags or (layoutFlags and current.inv())
+            current or layoutFlags
+        } else {
+            (current and addedLayoutFlags.inv()).also { addedLayoutFlags = 0 }
+        }
+        if (updated != current) {
+            decor.systemUiVisibility = updated
+            ViewCompat.requestApplyInsets(decor)
         }
     }
 }

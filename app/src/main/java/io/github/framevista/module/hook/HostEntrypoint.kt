@@ -6,13 +6,14 @@ import io.github.framevista.module.Selection
 
 internal enum class HostEntrypoint(val title: String, vararg val settingKeys: String) {
     FeedFilter("信息流过滤", Option.HideAds.key, Option.HideLive.key, Option.HideAlbums.key),
-    CurrentWork("当前作品", Option.AutoNext.key, Option.EdgeFastForward.key, Option.CommentPlayback.key),
+    CurrentWork("当前作品", Option.AutoNext.key, Option.EdgeFastForward.key, Option.CommentPlayback.key,
+        Option.FullscreenControlsOnPause.key),
     AutoNext("自动下一条", Option.AutoNext.key),
     PageScroll("切换视频动画", Selection.Scroll.key),
     TopTabs("顶部选项卡", Selection.Tabs.key),
-    Fullscreen("全屏视频", Option.Fullscreen.key),
     DoubleTap("关闭双击点赞", Option.DisableDoubleLike.key),
-    PlaybackControls("信息流播放控制", Option.EdgeFastForward.key, Option.CommentPlayback.key),
+    PlaybackControls("信息流播放控制", Option.EdgeFastForward.key, Option.CommentPlayback.key,
+        Option.FullscreenControlsOnPause.key),
     ProgressGesture("进度条增强", Option.EnhancedProgress.key),
     CommentImages("评论发图", Option.CommentImages.key),
     CommentTheme("深色评论区", Option.DarkComments.key),

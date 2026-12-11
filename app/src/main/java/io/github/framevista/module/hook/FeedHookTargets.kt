@@ -15,7 +15,7 @@ internal const val FEED_PANEL_INTERFACE = "$DOUYIN_PACKAGE.feed.panel.IBaseListF
 
 internal enum class FeedHookTarget {
     RecommendationMerge, PlaybackDispatch, PlaybackPanel, PageScroll,
-    TopTabRoutes, TopTabContent, TopTabCachedIds, FullscreenResize, FullscreenDimensions,
+    TopTabRoutes, TopTabContent, TopTabCachedIds,
     FeedPanelResumed, FeedDoubleTap, FeedPager, CommentVisibility, FeedPlayer, PlaybackControls,
     ProgressGesture, ImageComments, CommentTheme, CommentPanel, CommentPanelLayout,
     HighQuality, FollowingLiveCount, StartupForward, WorkVideoUrls;
