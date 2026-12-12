@@ -90,7 +90,7 @@ internal enum class SettingsPage(val title: String, vararg val sections: Setting
     Playback(
         "播放",
         SettingsSection("播放控制", listOf(Option.AutoNext, Option.EnhancedProgress), listOf(Selection.Scroll)),
-        SettingsSection("播放手势", listOf(Option.DisableDoubleLike, Option.EdgeFastForward)),
+        SettingsSection("播放手势", listOf(Option.DisableDoubleLike, Option.DisableNativeHoldSpeed, Option.EdgeFastForward)),
     ),
     Appearance(
         "界面",

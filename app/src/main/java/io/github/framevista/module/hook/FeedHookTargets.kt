@@ -17,7 +17,7 @@ internal enum class FeedHookTarget {
     RecommendationMerge, PlaybackDispatch, PlaybackPanel, PageScroll,
     TopTabRoutes, TopTabContent, TopTabCachedIds,
     FeedPanelResumed, FeedDoubleTap, FeedPager, CommentVisibility, FeedPlayer, PlaybackControls,
-    ProgressGesture, ImageComments, CommentTheme, CommentPanel, CommentPanelLayout,
+    NativeHoldSpeed, ProgressGesture, ImageComments, CommentTheme, CommentPanel, CommentPanelLayout,
     HighQuality, FollowingLiveCount, StartupForward, WorkVideoUrls;
 
     val key: String get() = "feed_hook_$name"

@@ -12,6 +12,7 @@ internal enum class HostEntrypoint(val title: String, vararg val settingKeys: St
     PageScroll("切换视频动画", Selection.Scroll.key),
     TopTabs("顶部选项卡", Selection.Tabs.key),
     DoubleTap("关闭双击点赞", Option.DisableDoubleLike.key),
+    NativeHoldSpeed("原生长按加速", Option.DisableNativeHoldSpeed.key),
     PlaybackControls("信息流播放控制", Option.EdgeFastForward.key, Option.CommentPlayback.key,
         Option.FullscreenControlsOnPause.key),
     ProgressGesture("进度条增强", Option.EnhancedProgress.key),

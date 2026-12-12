@@ -35,7 +35,7 @@ internal data class HostEntrypointReport(
 
 internal data class HostScanProgress(val value: Int, val message: String)
 
-internal const val COMPATIBILITY_CACHE_SCHEMA = 7
+internal const val COMPATIBILITY_CACHE_SCHEMA = 8
 internal const val COMPATIBILITY_CACHE_GENERATION = "compatibility_cache_generation"
 private const val BASE_FEED_PANEL = "$DOUYIN_PACKAGE.feed.panel.BaseListFragmentPanel"
 private const val VIDEO = "$DOUYIN_PACKAGE.feed.model.Video"
@@ -164,6 +164,19 @@ private val probes = listOf(
         }.unique("面板播放器")
         targets[FeedHookTarget.FeedPlayer] = listOf(proxy, player).joinToString("|") { it.descriptor }
         targets[FeedHookTarget.PlaybackControls] = listOf(pause, resume).joinToString("|") { it.descriptor }
+    },
+    EntryProbe(HostEntrypoint.NativeHoldSpeed) { targets, markMatched ->
+        val gesture = findMethod {
+            matcher { usingEqStrings("side_long_press", "middle_long_press") }
+        }.filter {
+            it.className.startsWith("$DOUYIN_PACKAGE.control.speed.presenter.") &&
+                it.hasSignature(listOf("android.view.MotionEvent"), "boolean")
+        }.unique("长按加速手势")
+        markMatched()
+        // The player and the long-press menu both consult this eligibility check.
+        targets[FeedHookTarget.NativeHoldSpeed] = gesture.invokes.distinctBy { it.descriptor }.filter {
+            Modifier.isStatic(it.modifiers) && it.hasSignature(listOf(AWEME, STRING), "boolean")
+        }.unique("长按加速可用性判断").descriptor
     },
     EntryProbe(HostEntrypoint.ProgressGesture) { targets, _ ->
         val config = findClass {

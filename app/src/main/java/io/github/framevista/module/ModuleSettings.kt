@@ -19,6 +19,7 @@ internal enum class Option(val key: String, val title: String, val summary: Stri
     SkipSplashAd("skip_splash_ad", "跳过开屏广告页", "自动关闭独立的开屏广告页面"),
     AutoNext("auto_next", "自动下一条", "当前视频播完后滑到下一条"),
     DisableDoubleLike("disable_double_like", "关闭双击点赞", "保留右侧点赞按钮"),
+    DisableNativeHoldSpeed("disable_native_hold_speed", "关闭原生长按加速", "长按视频时按分区设置响应，仍可单独开启两侧长按快进"),
     EdgeFastForward("edge_fast_forward", "两侧长按快进", "长按屏幕左右边缘时以 2 倍速播放，松手恢复"),
     EnhancedProgress("enhanced_progress", "进度条增强", "启用新版进度条和长按拖动"),
     Fullscreen("fullscreen", "全屏模式", "隐藏播放界面的控件，保留视频原有的显示尺寸"),

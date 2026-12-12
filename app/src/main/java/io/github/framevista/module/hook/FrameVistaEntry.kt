@@ -169,6 +169,11 @@ internal fun initializeHostHooks(
             install(FeedHookTarget.FeedDoubleTap) {
                 installDoubleTap(members.method(FeedHookTarget.FeedDoubleTap), options)
             }
+            install(FeedHookTarget.NativeHoldSpeed) {
+                members.method(FeedHookTarget.NativeHoldSpeed).intercept { chain ->
+                    if (Option.DisableNativeHoldSpeed in options()) false else chain.proceed()
+                }
+            }
             install(FeedHookTarget.TopTabRoutes) {
                 installTopTabs(members.methods(FeedHookTarget.TopTabRoutes),
                     if (FeedHookTarget.TopTabContent in members) members.method(FeedHookTarget.TopTabContent) else null,
