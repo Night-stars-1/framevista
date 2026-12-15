@@ -119,7 +119,7 @@ internal class FeedActions(loader: ClassLoader, private val panelResumed: Method
             val pager = pagerField.get(feed) as? View ?: return@next result
             pager.post {
                 val activity = activeActivity(feed) ?: return@post
-                if (!activity.hasWindowFocus() || comments[activity] == true || Option.AutoNext !in options()) return@post
+                if (!activity.canAutoAdvance(pager) || comments[activity] == true || Option.AutoNext !in options()) return@post
                 val playing = currentAweme.invoke(feed) ?: return@post
                 if (getAid.invoke(playing) != aid) return@post
                 val index = currentItem.invoke(pager) as Int
@@ -139,6 +139,13 @@ internal class FeedActions(loader: ClassLoader, private val panelResumed: Method
             }
             result
         }
+    }
+
+    private fun Activity.canAutoAdvance(pager: View): Boolean {
+        if (hasWindowFocus()) return true
+        // A visible multi-window feed can keep playing while another app has input focus.
+        return isInMultiWindowMode && !isInPictureInPictureMode &&
+            pager.windowVisibility == View.VISIBLE && pager.isShown && pager.getGlobalVisibleRect(Rect())
     }
 
     fun snapshot(activity: Activity): WorkSnapshot? {

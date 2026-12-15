@@ -100,7 +100,8 @@ internal enum class SettingsPage(val title: String, vararg val sections: Setting
             listOf(Option.Fullscreen, Option.FullscreenControlsOnPause, Option.FullscreenCaption, Option.FullscreenSidebar),
         ),
         SettingsSection(
-            "界面控件", listOf(Option.HideVisualSearch), selections = listOf(Selection.Tabs), opacityLink = true,
+            "界面控件", listOf(Option.HideVisualSearch, Option.HideListenCollection),
+            selections = listOf(Selection.Tabs), opacityLink = true,
         ),
     ),
     Gestures(

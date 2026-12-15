@@ -8,6 +8,7 @@ import android.util.Log
 import android.view.View
 import android.view.ViewGroup
 import android.view.ViewTreeObserver
+import android.widget.TextView
 import io.github.framevista.module.DOUYIN_PACKAGE
 import io.github.framevista.module.OpacityTarget
 import io.github.framevista.module.Option
@@ -106,6 +107,8 @@ private class FeedOpacityObserver(
     private val bottomNavigationId = id("cte")
     private val visualSearchOverlayId = id("i-q")
     private val visualSearchContainerId = id("i-o")
+    private val listenButtonId = id("pz+")
+    private val listenLabelId = id("p0i")
     private val resolved = buildMap {
         opacityRules.forEach { rule ->
             val viewId = id(rule.viewId)
@@ -123,6 +126,9 @@ private class FeedOpacityObserver(
     private val immersive: Boolean get() = Option.Immersive in options || Option.GlobalImmersive in options
     private val hideVisualSearch: Boolean get() = Option.HideVisualSearch in options &&
         visualSearchOverlayId != 0 && visualSearchContainerId != 0
+    private val hideListenCollection: Boolean get() = Option.HideListenCollection in options &&
+        listenButtonId != 0 && listenLabelId != 0
+    private val needsTraversal: Boolean get() = levels.isNotEmpty() || hideControls || hideVisualSearch || hideListenCollection
     private val checkPlayback = object : Runnable {
         override fun run() {
             val nowPaused = isPlaybackPaused()
@@ -136,7 +142,7 @@ private class FeedOpacityObserver(
     private val refresh = Runnable {
         val keepHidden = mutableSetOf<View>()
         updateFeedChrome(keepHidden)
-        if (levels.isNotEmpty() || hideControls || hideVisualSearch) visit(root, keepHidden)
+        if (needsTraversal) visit(root, keepHidden)
         restoreVisibility(keepHidden)
         // Views may move out of a feed container when the host recycles them.
         val entries = masked.entries.iterator()
@@ -183,7 +189,7 @@ private class FeedOpacityObserver(
     }
 
     override fun onGlobalLayout() {
-        if (levels.isEmpty() && masked.isEmpty() && !hideControls && !immersive && !hideVisualSearch && hidden.isEmpty()) return
+        if (!needsTraversal && !immersive && masked.isEmpty() && hidden.isEmpty()) return
         root.removeCallbacks(refresh)
         root.postOnAnimation(refresh)
     }
@@ -226,10 +232,15 @@ private class FeedOpacityObserver(
         }
     }
 
+    private fun shouldHideOverlay(view: View): Boolean = when (view.id) {
+        visualSearchOverlayId -> hideVisualSearch && (view.parent as? View)?.id == visualSearchContainerId
+        listenButtonId -> hideListenCollection &&
+            (view.findViewById<View>(listenLabelId) as? TextView)?.text?.toString() == "听合集"
+        else -> false
+    }
+
     private fun visit(view: View, keepHidden: MutableSet<View>) {
-        if (hideVisualSearch && view.id == visualSearchOverlayId &&
-            (view.parent as? View)?.id == visualSearchContainerId
-        ) {
+        if (shouldHideOverlay(view)) {
             if (view.visibility == View.VISIBLE) setVisibility(view, View.INVISIBLE)
             keepHidden.add(view)
             return

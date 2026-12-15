@@ -27,6 +27,7 @@ internal enum class Option(val key: String, val title: String, val summary: Stri
     FullscreenCaption("fullscreen_caption", "全屏保留文案", "全屏时显示作品标题和作者"),
     FullscreenSidebar("fullscreen_sidebar", "全屏保留侧栏", "全屏时显示右侧操作按钮"),
     HideVisualSearch("hide_visual_search", "隐藏搜同款", "隐藏视频画面上的搜同款和识别画面浮层"),
+    HideListenCollection("hide_listen_collection", "隐藏听合集", "隐藏视频右下角的「听合集」按钮，保留底部合集入口"),
     GlobalImmersive("global_immersive", "全局沉浸", "在个人主页、消息、直播和搜索页也隐藏系统栏"),
     MotionGestures("motion_gestures", "重力感应切换长按动作", "手机向一侧倾斜时交换上半屏的左右长按动作"),
     DarkComments("dark_comments", "深色评论区", "在抖音经典背景下使用深色评论样式"),
