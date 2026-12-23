@@ -34,8 +34,8 @@ android {
         applicationId = "io.github.framevista.module"
         minSdk = 28
         targetSdk = 36
-        versionCode = 49
-        versionName = "0.2.34"
+        versionCode = 50
+        versionName = "0.2.35"
     }
 
     buildTypes.named("release") {
