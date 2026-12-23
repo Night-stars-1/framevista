@@ -35,7 +35,7 @@ internal data class HostEntrypointReport(
 
 internal data class HostScanProgress(val value: Int, val message: String)
 
-internal const val COMPATIBILITY_CACHE_SCHEMA = 8
+internal const val COMPATIBILITY_CACHE_SCHEMA = 9
 internal const val COMPATIBILITY_CACHE_GENERATION = "compatibility_cache_generation"
 private const val BASE_FEED_PANEL = "$DOUYIN_PACKAGE.feed.panel.BaseListFragmentPanel"
 private const val VIDEO = "$DOUYIN_PACKAGE.feed.model.Video"
@@ -63,6 +63,34 @@ private val probes = listOf(
         method(FEED_ITEM_LIST, "getItemsP", emptyList(), "java.util.List")
         method(FEED_ITEM_LIST, "setItemsP", listOf("java.util.List"), "void")
         targets[FeedHookTarget.RecommendationMerge] = merge.descriptor
+    },
+    EntryProbe(HostEntrypoint.FeedInsert) { targets, markMatched ->
+        val result = "$DOUYIN_PACKAGE.feed.listener.InsertResult"
+        val insert = type(RECOMMENDATION_MODEL).methods.filter {
+            it.returnTypeName == result && it.paramCount == 2 && it.paramTypeNames[1] == "boolean" &&
+                it.invokes.any { call -> call.name == "addAll" && call.paramTypeNames == listOf("int", "java.util.Collection") }
+        }.unique("推荐流插入方法")
+        markMatched()
+        val request = insert.paramTypeNames.first()
+        method(request, "<init>", listOf("java.util.List", "int", "boolean", "int"))
+        method(result, "<init>", emptyList())
+        // The request has two ints. Only the position is read by the model before addAll.
+        val inputs = insert.usingFields.map { it.field }.filter { it.className == request }.distinctBy { it.descriptor }
+        val items = inputs.filter { it.typeName == "java.util.List" }.unique("插入列表")
+        val position = inputs.filter { it.typeName == "int" }.unique("插入位置")
+        val notify = type(request).fields.filter { it.typeName == "boolean" }.unique("插入通知标记")
+        val fields = type(result).fields
+        val code = fields.filter { it.typeName == "int" }.unique("插入状态码")
+        val reason = fields.filter { it.typeName == STRING }.unique("插入状态说明")
+        targets[FeedHookTarget.RecommendationInsert] = insert.descriptor
+        targets[FeedHookTarget.RecommendationInsertFields] = listOf(items, position, notify, code, reason)
+            .joinToString("|") { it.descriptor }
+    },
+    EntryProbe(HostEntrypoint.FeedReplace) { targets, _ ->
+        targets[FeedHookTarget.RecommendationReplace] = type(RECOMMENDATION_MODEL).methods.filter {
+            it.returnTypeName == "$DOUYIN_PACKAGE.feed.listener.ReplaceResult" && it.paramCount == 4 &&
+                it.paramTypeNames.take(3) == listOf("java.util.List", "int", "int") && "empty list" in it.usingStrings
+        }.unique("推荐流替换方法").descriptor
     },
     EntryProbe(HostEntrypoint.CurrentWork) { targets, markMatched ->
         val resumed = type(BASE_FEED_PANEL).methods.filter { candidate ->

@@ -6,6 +6,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.viewModels
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -64,6 +65,7 @@ import top.yukonga.miuix.kmp.basic.Scaffold
 import top.yukonga.miuix.kmp.basic.SmallTopAppBar
 import top.yukonga.miuix.kmp.basic.SmallTitle
 import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.basic.TopAppBar
 import top.yukonga.miuix.kmp.basic.rememberTopAppBarState
 import top.yukonga.miuix.kmp.icon.MiuixIcons
@@ -130,6 +132,7 @@ open class SettingsActivity : ComponentActivity() {
     private var installedVersion by mutableStateOf<DouyinVersion?>(null)
     private var compatibilityReport by mutableStateOf<HostEntrypointReport?>(null)
     private val moduleApp get() = application as FrameVistaApplication
+    private val updates by viewModels<ModuleUpdates>()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -142,6 +145,7 @@ open class SettingsActivity : ComponentActivity() {
                 onOption = moduleApp::updateOption, onSelection = moduleApp::updateSelection,
                 onOpacity = moduleApp::updateOpacities,
                 onOpenHost = ::openDouyin,
+                updates = updates,
                 moduleStatus = { back ->
                     CompatibilityScreen(
                         connection, installedVersion, compatibilityReport, onBack = back,
@@ -190,6 +194,7 @@ internal fun SettingsContent(
     onSelection: (Selection, Int) -> Unit,
     onOpacity: (Collection<OpacityTarget>, Int) -> Unit,
     onOpenHost: (() -> Unit)? = null,
+    updates: ModuleUpdates? = null,
     moduleStatus: (@Composable (() -> Unit) -> Unit)? = null,
 ) {
     val theme = remember { ThemeController(ColorSchemeMode.System) }
@@ -216,11 +221,15 @@ internal fun SettingsContent(
         val panel = if (compact) Modifier.clip(RoundedCornerShape(24.dp)) else Modifier
         Box(Modifier.fillMaxSize().then(panel)) {
             when (page) {
-                SettingsPage.Home -> SettingsScreen(connection, version, showStatus = !compact, onOpenHost, onOpen = open)
+                SettingsPage.Home -> SettingsScreen(connection, version, !compact, onOpenHost, updates, open)
                 SettingsPage.Search -> SettingsSearchScreen(searchInput, connection, compact, goBack) { result ->
-                    searchTargetPage = result.page
-                    searchTargetKey = result.settingKey
-                    page = result.page
+                    if (result === updateSearchResult) {
+                        updates?.check(connection.useZygiskPackage)
+                    } else {
+                        searchTargetPage = result.page
+                        searchTargetKey = result.settingKey
+                        page = result.page
+                    }
                 }
                 SettingsPage.Compatibility -> moduleStatus?.invoke(goBack)
                 SettingsPage.Opacity -> OpacityScreen(
@@ -232,6 +241,9 @@ internal fun SettingsContent(
                 )
             }
         }
+        updates?.available?.let { release ->
+            UpdateDialog(updates, release, connection.useZygiskPackage)
+        }
     }
 }
 
@@ -241,6 +253,7 @@ private fun SettingsScreen(
     version: DouyinVersion?,
     showStatus: Boolean,
     onOpenHost: (() -> Unit)?,
+    updates: ModuleUpdates?,
     onOpen: (SettingsPage) -> Unit,
 ) {
     SettingsList(SettingsPage.Home.title, compact = !showStatus, actions = {
@@ -264,6 +277,16 @@ private fun SettingsScreen(
                 }.forEach { page ->
                     ArrowPreference(title = page.title, onClick = { onOpen(page) })
                 }
+            }
+        }
+        if (updates != null) {
+            item("check-update") {
+                TextButton(
+                    text = if (updates.checking) "正在检查更新…" else "检查更新",
+                    onClick = { updates.check(connection.useZygiskPackage) },
+                    enabled = !updates.checking,
+                    modifier = Modifier.fillMaxWidth(),
+                )
             }
         }
     }

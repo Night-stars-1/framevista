@@ -6,6 +6,8 @@ import io.github.framevista.module.Selection
 
 internal enum class HostEntrypoint(val title: String, vararg val settingKeys: String) {
     FeedFilter("信息流过滤", Option.HideAds.key, Option.HideLive.key, Option.HideAlbums.key),
+    FeedInsert("推荐流插入过滤", Option.HideAds.key, Option.HideLive.key, Option.HideAlbums.key),
+    FeedReplace("推荐流替换过滤", Option.HideAds.key, Option.HideLive.key, Option.HideAlbums.key),
     CurrentWork("当前作品", Option.AutoNext.key, Option.EdgeFastForward.key, Option.CommentPlayback.key,
         Option.FullscreenControlsOnPause.key),
     AutoNext("自动下一条", Option.AutoNext.key),

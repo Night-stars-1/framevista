@@ -46,6 +46,11 @@ internal data class SettingsSearchResult(
     val searchableText = listOf(title, path, keywords, settingKey.orEmpty()).joinToString(" ")
 }
 
+internal val updateSearchResult = SettingsSearchResult(
+    SettingsPage.Home, "检查更新", "帧境 · 模块更新",
+    keywords = "版本 升级 更新说明 下载 GitHub Release APK LSPosed Zygisk",
+)
+
 private val settingsIndex = buildList {
     for (page in SettingsPage.entries) {
         if (page == SettingsPage.Home || page == SettingsPage.Search) continue
@@ -71,6 +76,7 @@ private val settingsIndex = buildList {
             }
         }
     }
+    add(updateSearchResult)
     val opacityPath = "${SettingsPage.Appearance.title} · ${SettingsPage.Opacity.title}"
     for (target in OpacityTarget.entries) {
         add(SettingsSearchResult(SettingsPage.Opacity, target.title, opacityPath, target.key))
@@ -79,11 +85,11 @@ private val settingsIndex = buildList {
 
 private val wordSeparator = Regex("\\s+")
 
-private fun searchSettings(query: String, showModuleStatus: Boolean): List<SettingsSearchResult> {
+private fun searchSettings(query: String, desktop: Boolean): List<SettingsSearchResult> {
     val trimmed = query.trim()
     val words = trimmed.split(wordSeparator)
     return settingsIndex.filter { result ->
-        (showModuleStatus || result.page != SettingsPage.Compatibility) &&
+        (desktop || (result.page != SettingsPage.Compatibility && result !== updateSearchResult)) &&
             words.all { result.searchableText.contains(it, ignoreCase = true) }
     }.sortedBy { result ->
         when {
@@ -115,7 +121,7 @@ internal fun SettingsSearchScreen(
     onResult: (SettingsSearchResult) -> Unit,
 ) {
     val query = input.text.toString()
-    val results = remember(query, compact) { searchSettings(query, showModuleStatus = !compact) }
+    val results = remember(query, compact) { searchSettings(query, desktop = !compact) }
     val values = remember(connection) { connection.searchValues() }
     val focusManager = LocalFocusManager.current
     val keyboard = LocalSoftwareKeyboardController.current

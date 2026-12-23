@@ -130,6 +130,7 @@ internal fun initializeHostHooks(
     val selections = { settings.current.selections }
     val installed = mutableSetOf<FeedHookTarget>()
     var feed: FeedActions? = null
+    val filter by lazy { RecommendFilter(loader, options) }
     val policy = FeedActivityPolicy(host, options, selections)
     installSafely("compatibility launch") {
         HostCompatibilityLaunch(host, version, preferences, zygisk, dexKitPreloaded) { targets ->
@@ -146,7 +147,14 @@ internal fun initializeHostHooks(
                 }
             }
             install(FeedHookTarget.RecommendationMerge) {
-                installRecommendFilter(loader, members.method(FeedHookTarget.RecommendationMerge), options)
+                filter.installMerge(members.method(FeedHookTarget.RecommendationMerge))
+            }
+            install(FeedHookTarget.RecommendationInsert, FeedHookTarget.RecommendationInsertFields) {
+                filter.installInsert(members.method(FeedHookTarget.RecommendationInsert),
+                    members.fields(FeedHookTarget.RecommendationInsertFields))
+            }
+            install(FeedHookTarget.RecommendationReplace) {
+                filter.installReplace(members.method(FeedHookTarget.RecommendationReplace))
             }
             install(FeedHookTarget.PageScroll) {
                 installScrollDuration(members.method(FeedHookTarget.PageScroll)) {

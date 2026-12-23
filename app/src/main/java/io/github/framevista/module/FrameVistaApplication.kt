@@ -14,8 +14,11 @@ import java.util.concurrent.Executors
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
+private const val ZYGISK_PACKAGE = "zygisk_package"
+
 internal data class ConnectionState(
     val framework: String? = null,
+    val useZygiskPackage: Boolean = false,
     val frameworkApi: Int = 0,
     val hostProcesses: List<String>? = null,
     val inScope: Boolean = false,
@@ -43,9 +46,16 @@ class FrameVistaApplication : Application(), XposedServiceHelper.OnServiceListen
     )
 
     private var settingsSession: SettingsSession? = null
+    private val desktopSettings by lazy { getSharedPreferences(SETTINGS_GROUP, MODE_PRIVATE) }
 
     override fun onCreate() {
         super.onCreate()
+        // The desktop APK also serves Zygisk. Restore the last confirmed backend before reconnecting.
+        worker.execute {
+            if (desktopSettings.getBoolean(ZYGISK_PACKAGE, false)) {
+                mutableConnection.value = mutableConnection.value.copy(useZygiskPackage = true)
+            }
+        }
         XposedServiceHelper.registerListener(this)
     }
 
@@ -92,7 +102,12 @@ class FrameVistaApplication : Application(), XposedServiceHelper.OnServiceListen
                 binder.linkToDeath(deathRecipient, 0)
                 current?.let { it.endpoint.asBinder().unlinkToDeath(it.deathRecipient, 0) }
                 settingsSession = SettingsSession(endpoint, backend, deathRecipient)
-                mutableConnection.value = mutableConnection.value.withHostSettings(snapshot).copy(error = null)
+                val zygisk = backend == "Zygisk"
+                if (mutableConnection.value.useZygiskPackage != zygisk) {
+                    desktopSettings.edit().putBoolean(ZYGISK_PACKAGE, zygisk).apply()
+                }
+                mutableConnection.value = mutableConnection.value.withHostSettings(snapshot)
+                    .copy(error = null, useZygiskPackage = zygisk)
                 refreshFramework()
             }.onFailure { Log.w(TAG, "Cannot connect to Douyin settings", it) }
         }
