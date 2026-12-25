@@ -14,7 +14,7 @@ internal const val PLAYBACK_STATUS = "$DOUYIN_PACKAGE.shortvideo.event.VideoPlay
 internal const val FEED_PANEL_INTERFACE = "$DOUYIN_PACKAGE.feed.panel.IBaseListFragmentPanel"
 
 internal enum class FeedHookTarget {
-    RecommendationMerge, RecommendationInsert, RecommendationInsertFields, RecommendationReplace,
+    RecommendationMerge, RecommendationInsert, RecommendationInsertFields, RecommendationReplace, LifeCardFields,
     PlaybackDispatch, PlaybackPanel, PageScroll,
     TopTabRoutes, TopTabContent, TopTabCachedIds,
     FeedPanelResumed, FeedDoubleTap, FeedPager, CommentVisibility, FeedPlayer, PlaybackControls,

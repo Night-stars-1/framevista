@@ -8,6 +8,7 @@ internal enum class HostEntrypoint(val title: String, vararg val settingKeys: St
     FeedFilter("信息流过滤", Option.HideAds.key, Option.HideLive.key, Option.HideAlbums.key),
     FeedInsert("推荐流插入过滤", Option.HideAds.key, Option.HideLive.key, Option.HideAlbums.key),
     FeedReplace("推荐流替换过滤", Option.HideAds.key, Option.HideLive.key, Option.HideAlbums.key),
+    LifeCards("本地生活推荐卡过滤", Option.HideAds.key),
     CurrentWork("当前作品", Option.AutoNext.key, Option.EdgeFastForward.key, Option.CommentPlayback.key,
         Option.FullscreenControlsOnPause.key),
     AutoNext("自动下一条", Option.AutoNext.key),

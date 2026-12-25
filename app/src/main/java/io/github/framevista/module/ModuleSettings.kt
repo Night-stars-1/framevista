@@ -11,7 +11,7 @@ internal const val SETTINGS_GROUP = "framevista_settings"
 internal const val DEBUG_LOGGING = "debug_logging"
 
 internal enum class Option(val key: String, val title: String, val summary: String) {
-    HideAds("hide_ads", "过滤信息流广告", "过滤带有广告标识的作品"),
+    HideAds("hide_ads", "过滤信息流广告", "过滤推荐流中的广告和本地生活团购推广卡"),
     HideLive("hide_live", "过滤直播卡片", "浏览信息流时跳过直播卡片"),
     HideAlbums("hide_albums", "过滤图集", "浏览信息流时跳过多图作品"),
     Immersive("immersive", "沉浸浏览", "隐藏首页与作品详情页的系统栏，视频区域延伸至屏幕上下边缘"),

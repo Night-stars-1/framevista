@@ -130,11 +130,11 @@ internal fun initializeHostHooks(
     val selections = { settings.current.selections }
     val installed = mutableSetOf<FeedHookTarget>()
     var feed: FeedActions? = null
-    val filter by lazy { RecommendFilter(loader, options) }
     val policy = FeedActivityPolicy(host, options, selections)
     installSafely("compatibility launch") {
         HostCompatibilityLaunch(host, version, preferences, zygisk, dexKitPreloaded) { targets ->
             val members = ResolvedFeedTargets(loader, targets)
+            val filter by lazy { RecommendFilter(loader, options, members) }
             fun install(target: FeedHookTarget, vararg required: FeedHookTarget, action: () -> Unit) {
                 val descriptor = targets[target] ?: return
                 if (required.all { it in members }) {

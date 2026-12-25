@@ -8,13 +8,25 @@ import java.lang.reflect.Field
 import java.lang.reflect.Method
 import java.util.concurrent.atomic.AtomicBoolean
 
-internal class RecommendFilter(loader: ClassLoader, private val options: () -> Set<Option>) {
+internal class RecommendFilter(loader: ClassLoader, private val options: () -> Set<Option>, members: ResolvedFeedTargets) {
     private val item = loader.loadClass("$DOUYIN_PACKAGE.feed.model.Aweme")
     private val isAd = item.getMethod("getIsAdAweme")
     private val isLive = item.getMethod("isLive")
     private val isAlbum = item.getMethod("isMultiImage")
     private val hardAd = installSafely("hard ad marker") {
         item.getMethod("getAwemeRawAd") to loader.loadClass("$DOUYIN_PACKAGE.feed.model.AwemeRawAd").getMethod("isHardAd")
+    }
+    private val nearbyAd = installSafely("nearby ad card") { item.getMethod("isAdNearbyCard") }
+    private val awemeType = installSafely("feed item type") { item.getField("awemeType") }
+    private val eventCard = if (FeedHookTarget.LifeCardFields in members) {
+        installSafely("life service card") {
+            val (event, business) = members.fields(FeedHookTarget.LifeCardFields)
+            event to business
+        }
+    } else null
+    private val photoCard = installSafely("life service photo card") {
+        val image = item.getField("specialImageInfo")
+        image to image.type.getField("imageType")
     }
     private val loggedFailure = AtomicBoolean(false)
     private val loggedFirstRemoval = AtomicBoolean(false)
@@ -77,7 +89,7 @@ internal class RecommendFilter(loader: ClassLoader, private val options: () -> S
         var kept: ArrayList<Any?>? = null
         for ((index, entry) in items.withIndex()) {
             val hide = item.isInstance(entry) && (
-                ads && (isAd.invoke(entry) == true || guarded { isHardAd(entry) } == true) ||
+                ads && (isAd.invoke(entry) == true || guarded { isPromotionCard(entry) || isHardAd(entry) } == true) ||
                     live && isLive.invoke(entry) == true ||
                     albums && isAlbum.invoke(entry) == true
             )
@@ -92,6 +104,29 @@ internal class RecommendFilter(loader: ClassLoader, private val options: () -> S
             Log.i(TAG, "Removed ${items.size - kept.size} items from the recommendation feed")
         }
         return kept
+    }
+
+    private fun isPromotionCard(entry: Any?): Boolean {
+        if (nearbyAd?.invoke(entry) == true) return true
+        return when (awemeType?.getInt(entry)) {
+            // These are standalone mall, shop and local-life DCard rows, not video POI anchors.
+            123, 130, 140 -> true
+            145 -> {
+                // Other event cards (e.g. friend recommendations) share this type.
+                val (event, business) = eventCard ?: return false
+                val card = event.get(entry) ?: return false
+                when (business.get(card)) {
+                    "poi", "poi_shop_card", "poi_mall_card" -> true
+                    else -> false
+                }
+            }
+            68 -> {
+                val (image, type) = photoCard ?: return false
+                val special = image.get(entry) ?: return false
+                type.getInt(special) == 5
+            }
+            else -> false
+        }
     }
 
     private fun isHardAd(entry: Any?): Boolean {

@@ -35,7 +35,7 @@ internal data class HostEntrypointReport(
 
 internal data class HostScanProgress(val value: Int, val message: String)
 
-internal const val COMPATIBILITY_CACHE_SCHEMA = 9
+internal const val COMPATIBILITY_CACHE_SCHEMA = 10
 internal const val COMPATIBILITY_CACHE_GENERATION = "compatibility_cache_generation"
 private const val BASE_FEED_PANEL = "$DOUYIN_PACKAGE.feed.panel.BaseListFragmentPanel"
 private const val VIDEO = "$DOUYIN_PACKAGE.feed.model.Video"
@@ -91,6 +91,13 @@ private val probes = listOf(
             it.returnTypeName == "$DOUYIN_PACKAGE.feed.listener.ReplaceResult" && it.paramCount == 4 &&
                 it.paramTypeNames.take(3) == listOf("java.util.List", "int", "int") && "empty list" in it.usingStrings
         }.unique("推荐流替换方法").descriptor
+    },
+    EntryProbe(HostEntrypoint.LifeCards) { targets, markMatched ->
+        val item = type(AWEME)
+        val event = item.serializedField("feed_event_card_info")
+        markMatched()
+        val business = type(event.typeName).serializedField("business_id", STRING)
+        targets[FeedHookTarget.LifeCardFields] = "${event.descriptor}|${business.descriptor}"
     },
     EntryProbe(HostEntrypoint.CurrentWork) { targets, markMatched ->
         val resumed = type(BASE_FEED_PANEL).methods.filter { candidate ->
